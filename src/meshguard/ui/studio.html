@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>MeshGuard 3D Generative Studio · Google ADK + Gemini Enterprise NPD Workbench</title>
+  <link rel="icon" type="image/png" href="/studio/static/media/meshguard_logo.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="alternate icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("meshguard_theme");
+        var mode = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", mode);
+      } catch (_e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+  <!-- Official Nerd Fonts Symbols -->
+  <link
+    rel="stylesheet"
+    href="https://www.nerdfonts.com/assets/css/webfont.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+  <link rel="stylesheet" href="/studio/static/studio.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "marked": "https://cdn.jsdelivr.net/npm/marked@15.0.7/lib/marked.esm.js",
+      "dompurify": "https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.es.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- ========================================================================
+       GM3 EXPRESSIVE TOP BAR: Brand Logo + Unified 4-Step Wizard + Actions
+       ======================================================================== -->
+  <header class="gm3-topbar">
+    <div class="gm3-brand">
+      <div
+        class="gm3-brand-home"
+        id="btnBrandHome"
+        role="button"
+        tabindex="0"
+        title="Return to MeshGuard Overview"
+      >
+        <img
+          src="/studio/static/media/meshguard_logo.png"
+          alt="MeshGuard NPD"
+          class="gm3-brand-logo-img"
+        />
+        <div class="gm3-brand-text">
+          <h1>MeshGuard 3D Generative Studio</h1>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="gm3-stack-info-btn"
+        id="btnArchOverview"
+        data-arch-topic="overview"
+        title="Inspect Google AI Stack &amp; ADK Architecture"
+      >
+        <i class="nf nf-cod-sparkle"></i>
+        <span id="studioConfigSubtitle">Google AI Stack</span>
+        <span class="info-i-badge" aria-hidden="true">i</span>
+      </button>
+    </div>
+
+    <!-- UNIFIED 4-STEP GOOGLE-COLORED FLOW STEPPER (Hidden on Landing Page) -->
+    <nav class="gm3-stepper" id="npdFlowStepper" hidden aria-label="4-Step NPD Workflow">
+      <button type="button" class="gm3-step step-blue active" id="navStep1" data-step="1">
+        <span class="gm3-step-num" id="stepBadge1">1</span>
+        <span class="gm3-step-label">Select Part &amp; Specs</span>
+      </button>
+
+      <span class="gm3-step-line" id="stepLine1"></span>
+
+      <button type="button" class="gm3-step step-yellow locked" id="navStep2" data-step="2">
+        <span class="gm3-step-num" id="stepBadge2">2</span>
+        <span class="gm3-step-label">Pre-Flight &amp; Annotations</span>
+      </button>
+
+      <span class="gm3-step-line" id="stepLine2"></span>
+
+      <button type="button" class="gm3-step step-red locked" id="navStep3" data-step="3">
+        <span class="gm3-step-num" id="stepBadge3">3</span>
+        <span class="gm3-step-label">1:1 mm Heal &amp; Physics</span>
+      </button>
+
+      <span class="gm3-step-line" id="stepLine3"></span>
+
+      <button type="button" class="gm3-step step-green locked" id="navStep4" data-step="4">
+        <span class="gm3-step-num" id="stepBadge4">4</span>
+        <span class="gm3-step-label">HITL ECN Sign-Off</span>
+      </button>
+    </nav>
+
+    <div class="gm3-actions">
+      <button
+        type="button"
+        class="gm3-pill-btn gm3-btn-primary"
+        id="btnSwitchViewMode"
+        title="Enter Interactive 3D CAD &amp; Multi-Agent Studio"
+      >
+        <i class="nf nf-md-cube_scan" id="switchViewModeIcon"></i>
+        <span id="switchViewModeLabel">Open 3D Studio &rarr;</span>
+      </button>
+
+      <button
+        type="button"
+        class="gm3-pill-btn gm3-btn-surface"
+        id="btnOpenHistory"
+        title="View Past Multi-Agent Flows &amp; ECN Executions"
+      >
+        <i class="nf nf-md-history"></i>
+        <span>Past Runs</span>
+        <span class="gm3-count-badge mono" id="historyCountBadge">1</span>
+      </button>
+
+      <div class="gm3-session-chip" title="Active ADK Session (Click Reset to Restart Demo)">
+        <span id="sessionIdDisplay" class="mono">session</span>
+        <button id="btnResetSession" class="gm3-icon-btn" type="button" title="Reset Demo &amp; Start Fresh Session">
+          <i class="nf nf-md-refresh"></i>
+        </button>
+      </div>
+
+      <a
+        href="./dev-ui/?app=meshguard&amp;userId=user"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="gm3-pill-btn gm3-btn-tonal"
+        id="btnOpenDevUi"
+        title="Open Official Google ADK Developer Trace &amp; Agent Graph UI"
+      >
+        <i class="nf nf-cod-graph"></i>
+        <span>ADK Trace</span>
+      </a>
+
+      <div class="auth-menu-wrap" id="authMenuWrap">
+        <button
+          type="button"
+          class="gm3-pill-btn gm3-auth-pill status-checking"
+          id="btnAuthStatus"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          title="Gemini Enterprise Authentication — Click to manage, switch account, or sign out"
+        >
+          <span class="auth-dot" id="authStatusDot" aria-hidden="true"></span>
+          <span id="authStatusLabel">Checking Auth&hellip;</span>
+          <i class="nf nf-md-chevron_down auth-caret" aria-hidden="true"></i>
+        </button>
+
+        <div class="auth-menu-popover gm3-card" id="authMenuPopover" hidden role="menu" aria-label="Gemini Enterprise Authentication Account">
+          <div class="auth-menu-head">
+            <span class="auth-menu-kicker">Gemini Enterprise Credentials</span>
+            <span class="auth-menu-badge mono" id="authMenuStatusBadge">Checking&hellip;</span>
+          </div>
+          <div class="auth-menu-identity">
+            <strong id="authMenuAccount">Not signed in</strong>
+            <span class="mono" id="authMenuMeta">Project: &mdash;</span>
+          </div>
+          <div class="auth-menu-divider"></div>
+          <div class="auth-menu-actions">
+            <button type="button" class="auth-menu-btn primary" id="btnAuthSwitchAccount" role="menuitem">
+              <span class="btn-spinner" id="btnAuthSwitchSpinner" hidden aria-hidden="true"></span>
+              <i class="nf nf-md-account_switch" id="btnAuthSwitchIcon"></i>
+              <span id="btnAuthSwitchLabel">Switch Google Account</span>
+            </button>
+            <button type="button" class="auth-menu-btn danger" id="btnAuthSignOut" role="menuitem">
+              <span class="btn-spinner" id="btnAuthSignOutSpinner" hidden aria-hidden="true"></span>
+              <i class="nf nf-md-logout" id="btnAuthSignOutIcon"></i>
+              <span id="btnAuthSignOutLabel">Sign Out (Revoke ADC)</span>
+            </button>
+            <button type="button" class="auth-menu-btn" id="btnAuthMenuRecheck" role="menuitem">
+              <i class="nf nf-md-refresh"></i>
+              <span>Re-check Credentials</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="gm3-icon-btn gm3-theme-btn"
+        id="btnThemeToggle"
+        title="Switch to Dark Mode"
+        aria-label="Switch to Dark Mode"
+      >
+        <i class="nf nf-md-weather_night" id="themeToggleIcon" aria-hidden="true"></i>
+        <span id="themeToggleLabel" class="sr-only">Dark</span>
+      </button>
+    </div>
+    <div class="global-progress-bar" id="globalProgressBar" hidden aria-hidden="true">
+      <div class="global-progress-fill"></div>
+    </div>
+  </header>
+
+  <!-- Proactive Gemini Enterprise Authentication Alert & 1-Click Refresh Bar -->
+  <div class="auth-alert-banner" id="authAlertBanner" hidden role="alert">
+    <div class="auth-alert-left">
+      <i class="nf nf-md-shield_alert_outline auth-alert-icon"></i>
+      <div class="auth-alert-copy">
+        <strong id="authAlertTitle">Gemini Enterprise Authentication Required</strong>
+        <span id="authAlertMessage">Google Cloud ADC credentials expired. Refresh sign-in to run AI Pre-Flight &amp; Vision sizing.</span>
+      </div>
+    </div>
+    <div class="auth-alert-actions">
+      <button type="button" class="gm3-pill-btn gm3-btn-primary btn-xs" id="btnAuthRefreshNow">
+        <span class="btn-spinner" id="btnAuthRefreshSpinner" hidden aria-hidden="true"></span>
+        <i class="nf nf-md-login" id="btnAuthRefreshIcon"></i>
+        <span id="btnAuthRefreshLabel">Sign In &amp; Refresh Auth</span>
+      </button>
+      <button type="button" class="gm3-pill-btn gm3-btn-surface btn-xs mono" id="btnAuthCopyCli" title="Copy CLI reauthentication command">
+        <i class="nf nf-md-content_copy"></i>
+        <span>gcloud auth application-default login</span>
+      </button>
+      <button type="button" class="gm3-pill-btn gm3-btn-tonal btn-xs" id="btnAuthRecheck" title="Re-check credential status">
+        <i class="nf nf-md-refresh"></i>
+        <span>Check Status</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       SCREEN 0: MARKETING LANDING PAGE & 1-CLICK SCENARIO LAUNCHPAD
+       ======================================================================== -->
+  <section class="gm3-landing" id="screenLanding" aria-label="MeshGuard NPD Overview and Scenario Launchpad">
+    <div class="landing-container">
+      <!-- 1. Executive Marketing Hero (2-Column Showcase) -->
+      <div class="gm3-card landing-hero-card">
+        <div class="landing-hero-copy">
+          <div class="landing-brand-pill">
+            <img
+              src="/studio/static/media/meshguard_logo.png"
+              alt="MeshGuard Brand Emblem"
+              class="landing-hero-logo"
+            />
+            <span>GEMINI ENTERPRISE &middot; GOOGLE ADK</span>
+          </div>
+
+          <h2 class="landing-hero-title">
+            Ship Defect-Free 3D CAD in 60 Seconds.
+          </h2>
+
+          <p class="landing-hero-lead">
+            Catch scale errors, mesh holes, and material failures before tooling spend.
+          </p>
+
+          <div class="landing-hero-ctas">
+            <button type="button" class="gm3-cta-btn landing-primary-cta" id="btnHeroLaunchStudio">
+              <span>Launch 3D Studio &rarr;</span>
+            </button>
+
+            <button
+              type="button"
+              class="gm3-pill-btn gm3-btn-tonal landing-sec-cta"
+              id="btnHeroArchInfo"
+              data-arch-topic="overview"
+            >
+              <i class="nf nf-cod-sparkle"></i>
+              <span>Architecture &#9432;</span>
+            </button>
+
+            <button
+              type="button"
+              class="gm3-pill-btn gm3-btn-surface landing-sec-cta"
+              id="btnHeroOpenHistory"
+            >
+              <i class="nf nf-md-history"></i>
+              <span>Past Runs</span>
+            </button>
+          </div>
+
+          <div class="landing-kpi-strip" aria-label="Core Product Guarantees">
+            <div class="landing-kpi-item">
+              <strong class="mono">60s</strong>
+              <span>Pre-Flight</span>
+            </div>
+            <div class="landing-kpi-item">
+              <strong class="mono">1:1 mm</strong>
+              <span>Scale Gate</span>
+            </div>
+            <div class="landing-kpi-item">
+              <strong class="mono">5</strong>
+              <span>Alloys &amp; Polymers</span>
+            </div>
+            <div class="landing-kpi-item">
+              <strong class="mono">SHA-256</strong>
+              <span>Signed ECN</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="landing-hero-visual">
+          <div class="hero-media-frame">
+            <img
+              src="/studio/static/media/hero_cad_pipeline.jpg"
+              alt="3D CAD Defect Scan through 4-View Multimodal AI to Certified CNC Bracket"
+              class="hero-pipeline-img"
+            />
+          </div>
+          <div class="hero-stage-pills">
+            <span class="hero-stage-pill pill-amber">
+              <i class="nf nf-md-alert_decagram"></i> 1. Scan
+            </span>
+            <i class="nf nf-md-arrow_right hero-stage-sep" aria-hidden="true"></i>
+            <span class="hero-stage-pill pill-blue">
+              <i class="nf nf-md-eye"></i> 2. Heal &amp; Size
+            </span>
+            <i class="nf nf-md-arrow_right hero-stage-sep" aria-hidden="true"></i>
+            <span class="hero-stage-pill pill-green">
+              <i class="nf nf-md-check_decagram"></i> 3. Certify
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 1-Click Live Scenarios (Visual Micro-Tag Cards) -->
+      <div class="landing-section">
+        <div class="landing-section-head">
+          <h3 class="landing-section-title">Try a Live Automotive Part</h3>
+        </div>
+
+        <div class="landing-launchpad-grid">
+          <!-- Card 1: Flagship EV Inverter Bracket -->
+          <button
+            type="button"
+            class="gm3-card scenario-card tone-amber"
+            data-launch-part="bracket_rev_a.stl"
+          >
+            <div class="scenario-card-top">
+              <span class="scenario-badge badge-amber">Defect &amp; Heal</span>
+              <code class="mono" id="landingFlagshipPartId">Flagship</code>
+            </div>
+            <h4 class="scenario-title">EV Inverter Bracket</h4>
+            <div class="scenario-tags">
+              <span class="scenario-tag">25.4&times; Fix</span>
+              <span class="scenario-tag">Open Hole</span>
+              <span class="scenario-tag">Alloy vs Polymer</span>
+            </div>
+            <span class="scenario-cta">
+              Launch <i class="nf nf-md-arrow_right"></i>
+            </span>
+          </button>
+
+          <!-- Card 2: Clean Comma Four ADAS Mount -->
+          <button
+            type="button"
+            class="gm3-card scenario-card tone-green"
+            data-launch-part="four_mount.stl"
+          >
+            <div class="scenario-card-top">
+              <span class="scenario-badge badge-green">Clean Fast-Track</span>
+              <code class="mono">COMMA-FOUR-MNT</code>
+            </div>
+            <h4 class="scenario-title">Comma Four ADAS Mount</h4>
+            <div class="scenario-tags">
+              <span class="scenario-tag">0 Defects</span>
+              <span class="scenario-tag">Vision Sizing</span>
+              <span class="scenario-tag">Cabin 95&deg;C</span>
+            </div>
+            <span class="scenario-cta">
+              Launch <i class="nf nf-md-arrow_right"></i>
+            </span>
+          </button>
+
+          <!-- Card 3: 5-Axis CNC Datum Block -->
+          <button
+            type="button"
+            class="gm3-card scenario-card tone-blue"
+            data-launch-part="solidworks_featuretype_datum.stl"
+          >
+            <div class="scenario-card-top">
+              <span class="scenario-badge badge-blue">Scale Gate</span>
+              <code class="mono">SW-DATUM-01</code>
+            </div>
+            <h4 class="scenario-title">5-Axis CNC Datum Block</h4>
+            <div class="scenario-tags">
+              <span class="scenario-tag">Inch Export</span>
+              <span class="scenario-tag">3D Scale Cage</span>
+              <span class="scenario-tag">Alloy Triage</span>
+            </div>
+            <span class="scenario-cta">
+              Launch <i class="nf nf-md-arrow_right"></i>
+            </span>
+          </button>
+
+          <!-- Card 4: Custom STL Upload -->
+          <button
+            type="button"
+            class="gm3-card scenario-card tone-custom"
+            id="btnLandingUploadCustom"
+          >
+            <div class="scenario-card-top">
+              <span class="scenario-badge badge-purple">Custom CAD</span>
+              <code class="mono">.STL</code>
+            </div>
+            <h4 class="scenario-title">Your Own 3D Part</h4>
+            <div class="scenario-tags">
+              <span class="scenario-tag">4-View Sheet</span>
+              <span class="scenario-tag">AI Spec Sizing</span>
+              <span class="scenario-tag">Catalog Save</span>
+            </div>
+            <span class="scenario-cta">
+              Upload .stl <i class="nf nf-md-cloud_upload"></i>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Visual Product Pillars (Image-First, Zero Jargon Walls) -->
+      <div class="landing-section">
+        <div class="landing-section-head">
+          <h3 class="landing-section-title">Built on Gemini Enterprise &amp; ADK</h3>
+        </div>
+
+        <div class="landing-features-grid">
+          <!-- Feature Card A -->
+          <article class="gm3-card feature-card">
+            <div class="feature-img-wrap">
+              <img
+                src="/studio/static/media/feature_ortho_sheet.png"
+                alt="4-View Orthographic CAD Blueprint Projection Sheet"
+                class="feature-img"
+              />
+            </div>
+            <div class="feature-body">
+              <h4>4-View CAD Vision</h4>
+              <p>Instant orthographic sheets and 3D defect beacons.</p>
+              <button
+                type="button"
+                class="gm3-pill-btn gm3-btn-tonal btn-xs feature-info-btn"
+                data-arch-topic="vision_sizing"
+              >
+                <i class="nf nf-md-eye"></i>
+                <span>Deep Dive &#9432;</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Feature Card B -->
+          <article class="gm3-card feature-card">
+            <div class="feature-img-wrap">
+              <img
+                src="/studio/static/media/feature_physics_gate.jpg"
+                alt="5 Automotive Alloys and Polymers Cantilever Physics Gate"
+                class="feature-img"
+              />
+            </div>
+            <div class="feature-body">
+              <h4>Deterministic Physics Gate</h4>
+              <p>Real cantilever stress across 5 alloys &amp; polymers&mdash;zero guesswork.</p>
+              <button
+                type="button"
+                class="gm3-pill-btn gm3-btn-tonal btn-xs feature-info-btn"
+                data-arch-topic="guardrails"
+              >
+                <i class="nf nf-md-shield_check"></i>
+                <span>Deep Dive &#9432;</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Feature Card C -->
+          <article class="gm3-card feature-card">
+            <div class="feature-img-wrap">
+              <img
+                src="/studio/static/media/feature_hitl_ecn.jpg"
+                alt="Human-in-the-Loop ECN Release Certificate and Specialist Agent Graph"
+                class="feature-img"
+              />
+            </div>
+            <div class="feature-body">
+              <h4>Governed ECN Release</h4>
+              <p>Human sign-off, SHA-256 certificates, and revision memory.</p>
+              <button
+                type="button"
+                class="gm3-pill-btn gm3-btn-tonal btn-xs feature-info-btn"
+                data-arch-topic="hitl_memory"
+              >
+                <i class="nf nf-md-database_lock"></i>
+                <span>Deep Dive &#9432;</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 1 (STEP 1): INTUITIVE PART SELECTION + CUSTOM PART COMPOSER + AI SIZING
+       ======================================================================== -->
+  <main class="gm3-stage active" id="screenIngest" hidden aria-label="Step 1: Select Part and AI-Recommended Operating Specs">
+    <div class="ingest-grid">
+      <!-- Left Expressive Card: Part Dropdown + Custom Registration + Vehicle Role + AI Shape-to-Spec -->
+      <aside class="gm3-card ingest-panel">
+        <div class="ingest-scroll-body">
+          <div class="section-eyebrow eyebrow-blue">
+            <i class="nf nf-md-cube_send"></i> STEP 1 OF 4 &middot; COMPONENT &amp; ENVELOPE
+          </div>
+
+          <!-- 1. 3D Component Dropdown + Custom Part Registration -->
+          <div class="form-block">
+            <div class="gm3-label-row">
+              <label for="partCatalogSelect" class="gm3-label">1. 3D Component</label>
+              <div class="gm3-label-actions">
+                <span class="gm3-partid-badge mono" id="partIdBadge" hidden>Loading&hellip;</span>
+                <button
+                  type="button"
+                  class="gm3-add-part-btn"
+                  id="btnToggleCustomPartForm"
+                  title="Add a new .stl component or save custom AI-sized specs into the dropdown"
+                >
+                  <i class="nf nf-md-plus_circle_outline"></i>
+                  <span>+ Add / Edit Part</span>
+                </button>
+              </div>
+            </div>
+
+            <select id="partCatalogSelect" class="gm3-select" aria-label="Select 3D Component">
+              <option value="">Loading component catalog&hellip;</option>
+            </select>
+            <!-- Hidden input preserves Part ID binding seamlessly -->
+            <input type="hidden" id="inputPartId" value="" />
+
+            <div class="neutral-meta-row" id="partMetaLine">
+              <span class="gm3-tag" id="metaDomain"><i class="nf nf-cod-tools"></i> <span>Loading catalog&hellip;</span></span>
+              <span class="gm3-tag mono" id="metaLicense">&mdash;</span>
+              <span class="gm3-tag mono" id="metaFileSize">&mdash;</span>
+            </div>
+          </div>
+
+          <div class="gm3-dropzone compact" id="stlDropZone" role="button" tabindex="0" aria-label="Upload custom STL file">
+            <input type="file" id="stlFileInput" accept=".stl" hidden />
+            <div class="drop-icon-circle">
+              <span class="btn-spinner" id="stlDropSpinner" hidden aria-hidden="true"></span>
+              <i class="nf nf-md-cloud_upload" id="stlDropIcon"></i>
+            </div>
+            <div class="drop-text">
+              <strong id="stlDropTitle">Or drop / upload a new .stl model</strong>
+              <span id="stlDropSub">Binary / ASCII STL (&le; 50 MB) &middot; AI analyzes shape &amp; adds to catalog</span>
+            </div>
+          </div>
+
+          <div class="uploaded-stl-strip" id="uploadedStlStrip" hidden aria-label="Uploaded Custom STL Models"></div>
+
+          <!-- Collapsible GM3 Tonal Sub-Card: Register / Save Custom Part & Post-AI Specs -->
+          <section class="custom-part-composer" id="customPartComposer" hidden aria-label="Register Custom Part to Catalog">
+            <div class="composer-header">
+              <div class="composer-title">
+                <i class="nf nf-md-cube_scan"></i>
+                <span>Register / Save Part &amp; Specs to Catalog</span>
+              </div>
+              <button
+                type="button"
+                class="gm3-icon-btn"
+                id="btnCloseCustomPartForm"
+                title="Close part registration form"
+                aria-label="Close part registration form"
+              >
+                <i class="nf nf-md-close"></i>
+              </button>
+            </div>
+
+            <div class="composer-stl-row">
+              <div class="composer-stl-meta">
+                <span class="composer-field-label">Active STL Mesh</span>
+                <span class="composer-file-badge mono" id="customStlFilenameBadge">No .stl selected</span>
+              </div>
+              <button type="button" class="gm3-pill-btn gm3-btn-surface btn-xs" id="btnPickCustomStl">
+                <i class="nf nf-md-upload"></i> Upload .stl
+              </button>
+            </div>
+
+            <div class="composer-grid-2col">
+              <div class="composer-field">
+                <label for="customPartNameInput">Part Name</label>
+                <input
+                  type="text"
+                  id="customPartNameInput"
+                  class="gm3-input composer-input"
+                  placeholder="e.g., Structural Mounting Bracket"
+                  maxlength="120"
+                />
+              </div>
+              <div class="composer-field">
+                <label for="customPartIdInput">Part ID</label>
+                <input
+                  type="text"
+                  id="customPartIdInput"
+                  class="gm3-input composer-input mono"
+                  placeholder="e.g., CAD-101"
+                  maxlength="40"
+                />
+              </div>
+              <div class="composer-field span-2">
+                <label for="customPartDomainInput">Application / Domain</label>
+                <input
+                  type="text"
+                  id="customPartDomainInput"
+                  class="gm3-input composer-input"
+                  placeholder="e.g., Structural Mechanical Hardware"
+                  maxlength="100"
+                />
+              </div>
+            </div>
+
+            <p class="composer-tip">
+              <i class="nf nf-cod-sparkle"></i>
+              <span>Click <strong>AI Recommend from Shape</strong> to identify the 3D model, populate operating conditions, and add its profile to the dropdown.</span>
+            </p>
+
+            <button type="button" class="gm3-save-part-btn" id="btnSaveCustomPart">
+              <span class="btn-spinner" id="btnSaveCustomPartSpinner" hidden aria-hidden="true"></span>
+              <i class="nf nf-md-content_save_check" id="btnSaveCustomPartIcon"></i>
+              <span id="btnSaveCustomPartLabel">Save Part &amp; Specs to Dropdown</span>
+            </button>
+          </section>
+
+          <div class="divider-line"></div>
+
+          <!-- 2. Operating Dimensions & Conditions + AI Shape Recommender -->
+          <div class="form-block">
+            <div class="gm3-label-row">
+              <div class="gm3-label-with-info">
+                <label for="subsystemRoleSelect" class="gm3-label">2. Operating Dimensions &amp; Conditions</label>
+                <button
+                  type="button"
+                  class="gm3-info-icon-btn"
+                  data-arch-topic="vision_sizing"
+                  title="Inspect Multimodal Gemini Enterprise Vision + 3D Section-Modulus Sizing"
+                  aria-label="Inspect Multimodal Vision and 3D Sizing Architecture"
+                >i</button>
+              </div>
+              <button
+                type="button"
+                class="gm3-ai-sparkle-btn"
+                id="btnAiRecommendSpecs"
+                title="Analyze the 3D model via Gemini Enterprise Vision, infer its application &amp; operating conditions, and add the profile to the dropdown"
+              >
+                <span class="btn-spinner" id="btnAiRecommendSpinner" hidden aria-hidden="true"></span>
+                <i class="nf nf-cod-sparkle" id="btnAiRecommendIcon"></i>
+                <span id="btnAiRecommendLabel">AI Recommend from Shape</span>
+              </button>
+            </div>
+
+            <select id="subsystemRoleSelect" class="gm3-select" aria-label="Select Operating Condition Profile">
+              <option value="auto">Loading operating condition profiles&hellip;</option>
+            </select>
+
+            <!-- Live Measured 3D Operating Dimensions Banner -->
+            <div class="shape-insight-box" id="shapeInsightBox">
+              <div class="shape-insight-shimmer" aria-hidden="true"></div>
+              <div class="shape-insight-title">
+                <span class="btn-spinner" id="shapeInsightSpinner" hidden aria-hidden="true"></span>
+                <i class="nf nf-md-ruler_square" id="shapeInsightIcon"></i>
+                <span id="shapeSourceBadge">Measured 3D Operating Dimensions</span>
+              </div>
+              <p id="shapeSummaryText">Measuring 3D envelope, wall thickness, and solid volume&hellip;</p>
+              <div class="shape-insight-warning" id="shapeInsightWarning" hidden></div>
+            </div>
+
+            <!-- 3 Correlated Operating Condition Inputs (Dynamically Derived — Zero Hardcoded Defaults) -->
+            <div class="correlated-specs-list" id="boundaryConditionsBar">
+              <div class="corr-spec-item">
+                <div class="corr-spec-top">
+                  <label for="inputLoadN"><i class="nf nf-md-scale_balance"></i> Peak Cyclic Load (N)</label>
+                  <input type="number" id="inputLoadN" class="gm3-input-sm mono" value="" placeholder="Auto" min="0.5" max="50000" step="any" />
+                </div>
+                <span class="corr-rationale" id="loadRationaleText">Derived from measured wall thickness &amp; cantilever span.</span>
+              </div>
+
+              <div class="corr-spec-item">
+                <div class="corr-spec-top">
+                  <label for="inputTempC"><i class="nf nf-md-fire"></i> Service Temperature (&deg;C)</label>
+                  <input type="number" id="inputTempC" class="gm3-input-sm mono" value="" placeholder="Auto" min="-60" max="500" step="any" />
+                </div>
+                <span class="corr-rationale" id="tempRationaleText">Derived from operating thermal condition profile.</span>
+              </div>
+
+              <div class="corr-spec-item">
+                <div class="corr-spec-top">
+                  <label for="inputMassG"><i class="nf nf-md-weight_gram"></i> Max Mass Budget (g)</label>
+                  <input type="number" id="inputMassG" class="gm3-input-sm mono" value="" placeholder="Auto" min="0.1" max="25000" step="any" />
+                </div>
+                <span class="corr-rationale" id="massRationaleText">Derived from measured cm&sup3; solid volume &times; material density.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pinned Unclipped Primary Footer CTA -->
+        <div class="ingest-footer">
+          <button type="button" class="gm3-cta-btn cta-blue" id="btnLaunchCopilot">
+            <span class="btn-spinner" id="btnLaunchCopilotSpinner" hidden aria-hidden="true"></span>
+            <span id="btnLaunchCopilotLabel">Next: Run AI Pre-Flight Inspection</span>
+            <i class="nf nf-md-arrow_right" id="btnLaunchCopilotArrow"></i>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Expressive Card: Pure, Clean 3D CAD Preview (Zero Defect Spoilers!) -->
+      <section class="gm3-card preview-card">
+        <div class="preview-topbar">
+          <div class="gm3-seg-group" role="group" aria-label="3D Shading Mode">
+            <button type="button" class="gm3-seg active" data-render-mode="solid">
+              <i class="nf nf-md-cube_outline"></i> Solid
+            </button>
+            <button type="button" class="gm3-seg" data-render-mode="edges">
+              <i class="nf nf-md-vector_triangle"></i> Edges
+            </button>
+            <button type="button" class="gm3-seg" data-render-mode="wireframe">
+              <i class="nf nf-md-cube_scan"></i> Wireframe
+            </button>
+          </div>
+
+          <div class="preview-meta-pills">
+            <span class="gm3-neutral-hud mono" id="hudActiveFile">Loading 3D asset&hellip;</span>
+            <span class="gm3-neutral-hud mono"><span id="hudTriangles">--</span> tris</span>
+            <button type="button" class="gm3-pill-btn gm3-btn-tonal" id="btnIngestOrthoModal" title="Open 4-View Orthographic &amp; Isometric Projection Sheet">
+              <i class="nf nf-cod-layers"></i> 4-View Sheet
+            </button>
+            <button type="button" class="gm3-pill-btn gm3-btn-surface" id="btnResetOrbit" title="Reset Camera">
+              <i class="nf nf-md-orbit"></i> Reset View
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="viewportCanvasWrap">
+          <div class="viewport-loading" id="viewportLoading" hidden>
+            <div class="gm3-spinner"></div>
+            <span id="viewportLoadingText">Loading 3D STL geometry&hellip;</span>
+          </div>
+          <div class="canvas-hint mono">
+            <i class="nf nf-md-orbit"></i> Drag to Orbit &middot; Scroll to Zoom &middot; Raw Supplier Mesh Preview
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       SCREEN 2 (STEPS 2–4): PROGRESSIVE 3D ANNOTATIONS, BEFORE/AFTER & COPILOT
+       ======================================================================== -->
+  <section class="gm3-stage" id="screenTriage" hidden aria-label="Steps 2 to 4: Guided AI Inspection, 3D Annotations, Before/After Repair &amp; ECN">
+    <div class="triage-layout">
+      <!-- LEFT CARD: Progressive 3D Stage -->
+      <div class="gm3-card stage3d-card">
+        <div class="stage3d-topbar">
+          <div class="stage3d-title-wrap">
+            <span class="stage-mode-dot" id="stage3dDot"></span>
+            <strong id="stage3dTitle">3D Inspection Viewport</strong>
+            <button
+              type="button"
+              class="gm3-info-icon-btn"
+              data-arch-topic="guardrails"
+              title="Inspect Zero-Hallucination Deterministic Physics &amp; ADK Lifecycle Guardrails"
+              aria-label="Inspect Deterministic Physics and ADK Guardrails"
+            >i</button>
+          </div>
+
+          <!-- Defect Annotation Controls: Hidden until Step 2 Inspection finishes! -->
+          <div class="annotation-controls" id="annotationControls" hidden>
+            <button type="button" class="gm3-annot-chip danger" id="btnFocusHole" hidden>
+              <i class="nf nf-md-crosshairs_gps"></i>
+              <span id="btnFocusHoleLabel">Open Hole</span>
+            </button>
+            <button type="button" class="gm3-annot-chip warning" id="btnFocusNormal" hidden>
+              <i class="nf nf-md-axis_arrow"></i>
+              <span id="btnFocusNormalLabel">Flipped Normal</span>
+            </button>
+            <button type="button" class="gm3-annot-chip info" id="btnToggleScaleCage" hidden>
+              <i class="nf nf-md-ruler_square"></i>
+              <span id="btnScaleCageLabel">25.4&times; Scale Box</span>
+            </button>
+            <button type="button" class="gm3-pill-btn gm3-btn-surface btn-xs" id="btnOrthoModal">
+              <i class="nf nf-cod-layers"></i> 4-View Sheet
+            </button>
+            <button type="button" class="gm3-pill-btn gm3-btn-surface btn-xs" id="btnCompareResetOrbit">
+              <i class="nf nf-md-orbit"></i> Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="stage3d-panes mode-single" id="stage3dPanes">
+          <!-- TOP / FULL PANE: Truthful Dynamic Status Ribbon (Green when Clean, Red when Defective!) -->
+          <div class="cad-pane pane-before" id="paneBefore">
+            <div class="cad-pane-ribbon" id="beforeRibbon" hidden>
+              <span id="beforeRibbonTitle"></span>
+              <span class="mono" id="beforeMetricsBadge"></span>
+            </div>
+            <div class="mini-canvas-wrap" id="beforeCanvasWrap">
+              <div class="callout-layer" id="beforeCalloutLayer"></div>
+              <div class="stage3d-scan-overlay" id="stage3dScanOverlay" hidden>
+                <div class="scan-laser-line" aria-hidden="true"></div>
+                <div class="scan-hud-pill">
+                  <span class="gm3-spinner sm" aria-hidden="true"></span>
+                  <span id="stage3dScanLabel">Auditing 3D mesh topology&hellip;</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM PANE: Revealed automatically when Step 3 Heals & Scales to 1:1 mm! -->
+          <div class="cad-pane pane-after" id="paneAfter" hidden>
+            <div class="cad-pane-ribbon success">
+              <span><i class="nf nf-md-check_decagram"></i> <strong>AFTER</strong> &middot; Healed <code>1:1 mm</code> Certified Mesh</span>
+              <span class="mono" id="afterMetricsBadge">0 Open Edges &middot; Watertight</span>
+            </div>
+            <div class="mini-canvas-wrap" id="afterCanvasWrap">
+              <div class="callout-layer" id="afterCalloutLayer"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT CARD: Interactive Visual Cards + Real-Time Token Stream + Pinned Next Footer -->
+      <aside class="gm3-card copilot-card">
+        <div class="copilot-topbar">
+          <div class="specialist-pills">
+            <span class="spec-agent active" data-agent-id="meshguard_coordinator" data-tone="blue">
+              <i class="nf nf-cod-agent"></i> Coordinator
+            </span>
+            <span class="spec-agent" data-agent-id="geometry_vision_inspector" data-tone="yellow">
+              <i class="nf nf-md-eye"></i> Vision &amp; CAD
+            </span>
+            <span class="spec-agent" data-agent-id="materials_physics_strategist" data-tone="red">
+              <i class="nf nf-md-brain"></i> Physics Neon
+            </span>
+            <span class="spec-agent" data-agent-id="governed_revision_publisher" data-tone="green">
+              <i class="nf nf-md-file_certificate"></i> ECN Gate
+            </span>
+            <button
+              type="button"
+              class="gm3-info-icon-btn"
+              data-arch-topic="model_routing"
+              title="Inspect 3-Tier Gemini Enterprise Model Routing &amp; Agent-to-Agent Hierarchy"
+              aria-label="Inspect 3-Tier Gemini Enterprise Model Routing Architecture"
+            >i</button>
+          </div>
+          <span class="spec-envelope-pill mono" id="activeSpecSummary">Select part&hellip;</span>
+        </div>
+
+        <!-- Live Gemini Shimmer Activity Banner -->
+        <div class="gemini-live-banner" id="liveNarratorCard" hidden>
+          <div class="gemini-shimmer-bar"></div>
+          <div class="gemini-live-row">
+            <div class="gemini-pulse-orb"><i class="nf nf-cod-sparkle" id="narratorIcon"></i></div>
+            <div class="gemini-live-text">
+              <strong id="narratorHeadline">Running AI Pre-Flight Inspection&hellip;</strong>
+              <span id="narratorDetail">Checking watertightness, normals, and 1:1 mm scale&hellip;</span>
+            </div>
+            <span class="mono gemini-timer" id="narratorTimer">0.0s</span>
+          </div>
+          <div class="gemini-crumbs" id="narratorBreadcrumbs"></div>
+        </div>
+
+        <!-- Interactive Visual A2UI Cards + Concise Real-Time Token Stream -->
+        <div class="copilot-stream" id="chatStream" role="log" aria-live="polite"></div>
+
+        <!-- Collapsible Freeform Q&A Drawer -->
+        <div class="qa-drawer" id="qaDrawer" hidden>
+          <div class="suggestion-row" id="suggestionChips"></div>
+          <form class="qa-composer" id="chatForm">
+            <input
+              type="text"
+              id="chatInput"
+              class="gm3-input"
+              placeholder="Ask a 'What-if' question (e.g., What if temp rises to 165&deg;C?)&hellip;"
+              aria-label="Ask MeshGuard a question"
+            />
+            <button type="submit" class="gm3-pill-btn gm3-btn-primary" id="btnSendPrompt">
+              <i class="nf nf-cod-send"></i> Send
+            </button>
+          </form>
+        </div>
+
+        <!-- PINNED UNMISTAKABLE STEP-BY-STEP WIZARD FOOTER -->
+        <div class="wizard-footer">
+          <div class="wizard-footer-left">
+            <button type="button" class="gm3-pill-btn gm3-btn-surface" id="btnBackToIngest">
+              <i class="nf nf-md-arrow_left"></i> Part &amp; Specs
+            </button>
+            <button type="button" class="gm3-pill-btn gm3-btn-surface" id="btnToggleQaDrawer">
+              <i class="nf nf-cod-sparkle"></i> What-If Q&amp;A
+            </button>
+            <button
+              type="button"
+              class="gm3-info-icon-btn"
+              data-arch-topic="hitl_memory"
+              title="Inspect ADK HITL Confirmation Pause/Resume, SHA-256 ECN &amp; Memory Fabric"
+              aria-label="Inspect HITL Confirmation and Memory Fabric Architecture"
+            >i</button>
+          </div>
+
+          <div class="wizard-footer-right">
+            <button type="button" class="gm3-cta-btn cta-yellow" id="btnWizardNext">
+              <span class="btn-spinner" id="btnWizardNextSpinner" hidden aria-hidden="true"></span>
+              <span id="btnWizardNextLabel">Next: Continue</span>
+              <i class="nf nf-md-arrow_right" id="btnWizardNextArrow"></i>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4-View Multimodal Orthographic Engineering Sheet Modal -->
+  <div class="modal-backdrop" id="orthoModal" hidden>
+    <div class="gm3-card modal-dialog" role="dialog" aria-modal="true" aria-labelledby="orthoModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="orthoModalTitle"><i class="nf nf-cod-layers"></i> 4-View Orthographic Projection Sheet</h3>
+          <p class="mono modal-sub" id="orthoModalPath">Cloud-Hosted Render</p>
+        </div>
+        <div class="modal-actions">
+          <a id="orthoDownloadLink" href="#" download class="gm3-pill-btn gm3-btn-tonal">
+            <i class="nf nf-md-download"></i> Download PNG
+          </a>
+          <button type="button" class="gm3-icon-btn" id="btnCloseOrthoModal" aria-label="Close modal">
+            <i class="nf nf-md-close"></i>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="orthoLoadingState" class="ortho-loading" hidden>
+          <div class="gm3-spinner"></div>
+          <strong id="orthoLoadingTitle">Rendering 4-View Orthographic Sheet&hellip;</strong>
+          <span>Projecting Front, Top, Right &amp; Isometric CAD feature creases</span>
+        </div>
+        <img id="orthoModalImg" src="" alt="4-View Orthographic CAD Projection Sheet" />
+        <div id="orthoEmptyState" class="ortho-empty" hidden>
+          <i class="nf nf-md-cube_scan"></i>
+          <p>Select or upload an STL component first to render its 4-view orthographic &amp; isometric projection sheet.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       GOOGLE AI STACK TECHNICAL DEEP-DIVE SLIDE-OVER INSPECTOR DRAWER
+       ======================================================================== -->
+  <div class="arch-drawer-backdrop" id="archDrawerBackdrop" hidden></div>
+  <aside
+    class="arch-drawer"
+    id="archInspectorDrawer"
+    hidden
+    aria-label="Google AI Stack Technical Deep-Dive"
+  >
+    <header class="arch-drawer-header">
+      <div class="arch-drawer-brand">
+        <span class="arch-google-badge">
+          <i class="nf nf-cod-sparkle"></i> Google AI Stack &middot; AgentOps
+        </span>
+        <h2 id="archDrawerTitle">Technical Architecture &amp; ADK Runtime Inspector</h2>
+      </div>
+      <div class="arch-drawer-header-actions">
+        <a
+          href="./dev-ui/?app=meshguard&amp;userId=user"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="gm3-pill-btn gm3-btn-tonal btn-xs"
+          id="btnArchLiveGraph"
+          title="Open Live Google ADK Event Graph &amp; Trace Inspector"
+        >
+          <i class="nf nf-cod-graph"></i> Live ADK Graph
+        </a>
+        <button
+          type="button"
+          class="gm3-icon-btn"
+          id="btnCloseArchDrawer"
+          title="Close Inspector (Esc)"
+          aria-label="Close Google AI Stack Inspector"
+        >
+          <i class="nf nf-md-close"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Runtime Telemetry Strip -->
+    <div class="arch-telemetry-strip" id="archLiveTelemetry"></div>
+
+    <!-- 5 Interactive Deep-Dive Topic Tabs -->
+    <nav class="arch-topic-tabs" id="archTopicTabs" role="tablist" aria-label="Google AI Stack Topics"></nav>
+
+    <!-- Scrollable Structured Technical Deep-Dive Body -->
+    <div class="arch-drawer-body" id="archDrawerBody"></div>
+  </aside>
+
+  <!-- ========================================================================
+       PAST FLOWS & EXECUTION HISTORY SLIDE-OVER DRAWER
+       ======================================================================== -->
+  <div class="arch-drawer-backdrop" id="historyDrawerBackdrop" hidden></div>
+  <aside
+    class="arch-drawer history-drawer"
+    id="historyDrawer"
+    hidden
+    aria-label="Past Multi-Agent Flows and ECN Executions"
+  >
+    <header class="arch-drawer-header">
+      <div class="arch-drawer-brand">
+        <span class="arch-google-badge">
+          <i class="nf nf-md-history"></i> Persistent ADK Session Store
+        </span>
+        <h2>Past Multi-Agent Flows &amp; ECN Executions</h2>
+      </div>
+      <div class="arch-drawer-header-actions">
+        <button
+          type="button"
+          class="gm3-pill-btn gm3-btn-surface btn-xs"
+          id="btnRefreshHistory"
+          title="Refresh Execution History"
+        >
+          <i class="nf nf-md-refresh"></i> Refresh
+        </button>
+        <button
+          type="button"
+          class="gm3-icon-btn"
+          id="btnCloseHistoryDrawer"
+          title="Close Past Runs Drawer (Esc)"
+          aria-label="Close Past Executions Drawer"
+        >
+          <i class="nf nf-md-close"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="history-drawer-subbar">
+      <div class="history-view-tabs" id="historyViewTabs" role="tablist" aria-label="Filter Past Runs or Signed-Off ECNs">
+        <button
+          type="button"
+          class="history-tab-btn active"
+          id="tabHistoryRuns"
+          data-history-tab="runs"
+          role="tab"
+          aria-selected="true"
+        >
+          <i class="nf nf-md-history"></i>
+          <span>All Runs</span>
+          <span class="gm3-count-badge mono" id="historyRunsTabCount">0</span>
+        </button>
+        <button
+          type="button"
+          class="history-tab-btn"
+          id="tabHistorySignoffs"
+          data-history-tab="signoffs"
+          role="tab"
+          aria-selected="false"
+        >
+          <i class="nf nf-md-check_decagram"></i>
+          <span>Signed-Off ECNs</span>
+          <span class="gm3-count-badge mono is-green" id="historySignoffsTabCount">0</span>
+        </button>
+      </div>
+      <span class="history-subbar-hint" id="historySubbarHint">
+        Replay any persisted run directly in the 3D Studio or open its live trace in ADK <code>/dev-ui/</code>.
+      </span>
+    </div>
+
+    <div class="arch-drawer-body history-list-body" id="historyListContainer"></div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div class="studio-toast" id="studioToast" hidden></div>
+
+  <script type="module" src="/studio/static/studio.js"></script>
+</body>
+</html>

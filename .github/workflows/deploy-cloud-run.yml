@@ -1,0 +1,255 @@
+name: MeshGuard NPD — Cloud Run Continuous Deployment (WIF)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gcp_project_id:
+        description: "Target Google Cloud Project ID (overrides vars.GOOGLE_CLOUD_PROJECT)"
+        required: false
+        default: ""
+      cloud_run_region:
+        description: "Target Cloud Run & Artifact Registry region"
+        required: false
+        default: "us-central1"
+      cloud_run_service:
+        description: "Target Cloud Run service name"
+        required: false
+        default: "meshguard-npd-studio"
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "data/**"
+      - "assets/**"
+      - "scripts/**"
+      - "pyproject.toml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/deploy-cloud-run.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  MPLBACKEND: Agg
+  PYTHONUNBUFFERED: "1"
+  PROJECT_ID: ${{ inputs.gcp_project_id || vars.GOOGLE_CLOUD_PROJECT }}
+  REGION: ${{ inputs.cloud_run_region || vars.CLOUD_RUN_REGION || 'us-central1' }}
+  VERTEX_LOCATION: ${{ vars.GOOGLE_CLOUD_LOCATION || 'global' }}
+  SERVICE_NAME: ${{ inputs.cloud_run_service || vars.CLOUD_RUN_SERVICE || 'meshguard-npd-studio' }}
+  AR_REPO: ${{ vars.AR_REPO || 'meshguard-repo' }}
+
+jobs:
+  quality-gate:
+    name: Pre-Deploy Quality Gate (Lint, Mypy, Secret Scan, STLs, Pytest & 28-Case Evals)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Astral uv & Python 3.11
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Install locked project & dev dependencies
+        run: uv sync --dev
+
+      - name: Lint & Strict Zero-print() (T20) Check on src/
+        run: |
+          uv run ruff check src scripts tests
+          uv run ruff check --select T20 src
+
+      - name: Static Type Check (mypy src/meshguard)
+        run: uv run mypy src/meshguard
+
+      - name: Repository-Wide Zero Hardcoded Secret Scan
+        run: make secret-scan
+
+      - name: Generate & Fetch Clean-Clone CAD STL Fixtures (9 STLs)
+        run: |
+          uv run python scripts/generate_demo_stl.py
+          uv run python scripts/fetch_real_world_stls.py
+
+      - name: Unit, E2E Trajectory & Integration Test Suite (pytest + coverage)
+        run: uv run pytest -v --cov=meshguard --cov-report=term-missing
+
+      - name: 28-Case Golden Evaluation Regression Gate
+        run: uv run python scripts/run_evals.py --mode deterministic
+
+  deploy-cloud-run:
+    name: Build, Push & Canary-Rollout MeshGuard Studio to Cloud Run (Zero Static Keys)
+    needs: [quality-gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER || vars.GCP_WIF_PROVIDER }}
+      WIF_SERVICE_ACCOUNT: ${{ secrets.GCP_WIF_SERVICE_ACCOUNT || vars.GCP_WIF_SERVICE_ACCOUNT }}
+      CLOUD_RUN_SERVICE_ACCOUNT: ${{ vars.CLOUD_RUN_SERVICE_ACCOUNT }}
+      CUSTOM_SESSION_DB_URL: ${{ vars.MESHGUARD_SESSION_DB_URL }}
+      CLOUD_RUN_MAX_INSTANCES: ${{ vars.CLOUD_RUN_MAX_INSTANCES }}
+
+    steps:
+      - name: Check GCP Project & Workload Identity Federation configuration
+        id: wif_gate
+        run: |
+          if [[ -z "${PROJECT_ID}" || -z "${WIF_PROVIDER}" || -z "${WIF_SERVICE_ACCOUNT}" ]]; then
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+              echo "::error::Configure GOOGLE_CLOUD_PROJECT (or gcp_project_id input), GCP_WIF_PROVIDER, and GCP_WIF_SERVICE_ACCOUNT repository variables/secrets before triggering Cloud Run CD."
+              exit 1
+            fi
+            echo "::notice::Skipping Cloud Run CD on push because GOOGLE_CLOUD_PROJECT, GCP_WIF_PROVIDER, or GCP_WIF_SERVICE_ACCOUNT is not configured."
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Resolve Cloud Run Runtime SA & Split-Brain-Safe Scaling Config
+        if: steps.wif_gate.outputs.enabled == 'true'
+        id: runtime_config
+        run: |
+          RUNTIME_SA_EMAIL="${CLOUD_RUN_SERVICE_ACCOUNT:-meshguard-studio-sa@${PROJECT_ID}.iam.gserviceaccount.com}"
+          SESSION_DB_URL="${CUSTOM_SESSION_DB_URL:-sqlite+aiosqlite:////tmp/meshguard_outputs/meshguard_sessions.db}"
+          if [[ "${SESSION_DB_URL}" == sqlite* ]]; then
+            # Prevent SQLite split-brain across multiple Cloud Run instances
+            MAX_INSTANCES="1"
+          else
+            MAX_INSTANCES="${CLOUD_RUN_MAX_INSTANCES:-5}"
+          fi
+          echo "runtime_sa_email=${RUNTIME_SA_EMAIL}" >> "${GITHUB_OUTPUT}"
+          echo "session_db_url=${SESSION_DB_URL}" >> "${GITHUB_OUTPUT}"
+          echo "max_instances=${MAX_INSTANCES}" >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout repository
+        if: steps.wif_gate.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Astral uv & Python 3.11 for CAD Asset Baking
+        if: steps.wif_gate.outputs.enabled == 'true'
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Generate & Fetch All 9 CAD STL Assets Prior to Docker Build
+        if: steps.wif_gate.outputs.enabled == 'true'
+        run: |
+          uv sync --no-dev
+          uv run python scripts/generate_demo_stl.py
+          uv run python scripts/fetch_real_world_stls.py
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        if: steps.wif_gate.outputs.enabled == 'true'
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        if: steps.wif_gate.outputs.enabled == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Ensure Artifact Registry repository & Docker credential helper
+        if: steps.wif_gate.outputs.enabled == 'true'
+        run: |
+          if ! gcloud artifacts repositories describe "${AR_REPO}" \
+            --project="${PROJECT_ID}" \
+            --location="${REGION}" >/dev/null 2>&1; then
+            gcloud artifacts repositories create "${AR_REPO}" \
+              --project="${PROJECT_ID}" \
+              --location="${REGION}" \
+              --repository-format=docker \
+              --description="MeshGuard NPD 3D Generative Studio & Google ADK container images"
+          fi
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Build & push hardened MeshGuard container image
+        if: steps.wif_gate.outputs.enabled == 'true'
+        id: build_image
+        run: |
+          IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPO}/${SERVICE_NAME}:${GITHUB_SHA::12}"
+          docker build -t "${IMAGE_URI}" .
+          docker push "${IMAGE_URI}"
+          echo "image_uri=${IMAGE_URI}" >> "${GITHUB_OUTPUT}"
+
+      - name: Deploy Canary Revision (--no-traffic --tag=canary --no-allow-unauthenticated)
+        if: steps.wif_gate.outputs.enabled == 'true'
+        id: deploy_canary
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          project_id: ${{ env.PROJECT_ID }}
+          region: ${{ env.REGION }}
+          image: ${{ steps.build_image.outputs.image_uri }}
+          flags: >-
+            --no-traffic
+            --tag=canary
+            --no-allow-unauthenticated
+            --execution-environment=gen2
+            --no-cpu-throttling
+            --session-affinity
+            --service-account=${{ steps.runtime_config.outputs.runtime_sa_email }}
+            --memory=2Gi
+            --cpu=2
+            --timeout=300
+            --concurrency=20
+            --min-instances=0
+            --max-instances=${{ steps.runtime_config.outputs.max_instances }}
+          env_vars: |
+            GOOGLE_GENAI_USE_VERTEXAI=TRUE
+            GOOGLE_CLOUD_PROJECT=${{ env.PROJECT_ID }}
+            GOOGLE_CLOUD_LOCATION=${{ env.VERTEX_LOCATION }}
+            MESHGUARD_MEMORY_BANK_LOCATION=${{ env.REGION }}
+            MESHGUARD_MODEL_FAST=gemini-4-hydrogen
+            MESHGUARD_THINKING_LEVEL_FAST=MEDIUM
+            MESHGUARD_MODEL_VISION=gemini-4-hydrogen
+            MESHGUARD_THINKING_LEVEL_VISION=LOW
+            MESHGUARD_MODEL_REASONING=gemini-4-neon
+            MESHGUARD_THINKING_LEVEL_REASONING=MEDIUM
+            MESHGUARD_OTEL_EXPORT_CLOUD_TRACE=true
+            MESHGUARD_ENABLE_CLOUD_DLP=true
+            MESHGUARD_REPO_ROOT=/app
+            MESHGUARD_ASSETS_DIR=/app/assets
+            MESHGUARD_OUTPUTS_DIR=/tmp/meshguard_outputs
+            MESHGUARD_KNOWLEDGE_DB_PATH=/tmp/meshguard_outputs/meshguard_knowledge_fabric.db
+            MESHGUARD_SESSION_DB_URL=${{ steps.runtime_config.outputs.session_db_url }}
+
+      - name: Authenticated OIDC Canary Smoke Check (/list-apps & /.well-known/agent.json)
+        if: steps.wif_gate.outputs.enabled == 'true'
+        id: canary_smoke_check
+        run: |
+          CANARY_URL="$(gcloud run services describe "${SERVICE_NAME}" \
+            --project="${PROJECT_ID}" \
+            --region="${REGION}" \
+            --format=json | python3 -c "import json, sys; data = json.load(sys.stdin); traffic = data.get('status', {}).get('traffic', []); print(next((t.get('url', '') for t in traffic if t.get('tag') == 'canary' and t.get('url')), ''))")"
+          if [[ -z "${CANARY_URL}" ]]; then
+            echo "::error::Failed to resolve tagged canary revision URL for Cloud Run service ${SERVICE_NAME}."
+            exit 1
+          fi
+          echo "Testing canary revision URL: ${CANARY_URL}"
+
+          ID_TOKEN="$(gcloud auth print-identity-token)"
+
+          APPS_RESPONSE="$(curl -fsSL -H "Authorization: Bearer ${ID_TOKEN}" "${CANARY_URL}/list-apps")"
+          echo "Canary /list-apps response: ${APPS_RESPONSE}"
+          python3 -c "import json, sys; apps = json.loads(sys.argv[1]); assert 'meshguard' in apps, f'Expected meshguard app in {apps}'" "${APPS_RESPONSE}"
+
+          CARD_RESPONSE="$(curl -fsSL -H "Authorization: Bearer ${ID_TOKEN}" "${CANARY_URL}/.well-known/agent.json")"
+          echo "Canary /.well-known/agent.json response verified."
+          python3 -c "import json, sys; card = json.loads(sys.argv[1]); assert card.get('name') and isinstance(card.get('skills'), list) and len(card['skills']) >= 1, 'Invalid A2A Agent Card'" "${CARD_RESPONSE}"
+
+      - name: Promote Verified Canary Revision to 100% Production Traffic
+        if: steps.wif_gate.outputs.enabled == 'true'
+        run: |
+          gcloud run services update-traffic "${SERVICE_NAME}" \
+            --project="${PROJECT_ID}" \
+            --region="${REGION}" \
+            --to-latest
+          echo "Promoted verified canary revision of ${SERVICE_NAME} to 100% production traffic."

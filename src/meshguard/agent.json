@@ -1,0 +1,145 @@
+{
+  "name": "MeshGuard NPD Coordinator",
+  "description": "Principal Automotive New Product Development (NPD) 3D CAD Pre-Flight, DFM Gatekeeping, and Physics-Grounded Material Triage Coordinator built on Google Cloud ADK. Enforces 1:1 millimeter world coordinates, manifold watertightness, thermo-mechanical bending stress and safety-factor qualification, persistent DFM memory recall, and Human-in-the-Loop (HITL) ECN release governance.",
+  "url": "http://localhost:8000/a2a/meshguard",
+  "version": "1.0.0",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "JSONRPC",
+  "provider": {
+    "organization": "MeshGuard NPD Engineering",
+    "url": "https://meshguard.npd.internal"
+  },
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "stateTransitionHistory": true
+  },
+  "defaultInputModes": [
+    "text/plain",
+    "application/json",
+    "model/stl"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json",
+    "image/png"
+  ],
+  "securitySchemes": {
+    "googleCloudIamOidc": {
+      "type": "http",
+      "scheme": "bearer",
+      "bearerFormat": "JWT",
+      "description": "Google Cloud IAM OpenID Connect (OIDC) Bearer JWT token required for authenticated enterprise A2A requests on Cloud Run and Vertex AI Agent Engine."
+    }
+  },
+  "security": [
+    {
+      "googleCloudIamOidc": []
+    }
+  ],
+  "skills": [
+    {
+      "id": "cad-preflight-metrology",
+      "name": "CAD Pre-Flight Metrology & Multimodal Defect Inspection",
+      "description": "Audits 3D STL CAD meshes in strict 1:1 millimeter world coordinates for 25.4x inch-scale anomalies, open boundary edges, non-manifold edges, inverted facet normals/winding, volume, surface area, flange thickness, and renders 4-view orthographic PNG sheets for multimodal vision verification.",
+      "tags": [
+        "cad",
+        "stl",
+        "metrology",
+        "preflight",
+        "dfm",
+        "automotive-npd",
+        "multimodal-vision"
+      ],
+      "examples": [
+        "Run a 1:1 mm CAD pre-flight audit on assets/bracket_rev_a.stl for part EV-BRKT-402 and render 4-view orthographic projections.",
+        "Inspect assets/busted_supplier_export.stl for inch-scale anomalies, open holes, and inverted triangle normals."
+      ],
+      "inputModes": [
+        "text/plain",
+        "application/json",
+        "model/stl"
+      ],
+      "outputModes": [
+        "text/plain",
+        "application/json",
+        "image/png"
+      ]
+    },
+    {
+      "id": "cad-mesh-repair-and-scaling",
+      "name": "Deterministic STL Mesh Repair, 1:1 mm Scaling & Flange Reinforcement",
+      "description": "Executes deterministic isotropic coordinate scaling (e.g., 25.4x inch-to-millimeter normalization), outward normal/winding remediation, watertight boundary hole closure, and controlled DFM flange wall thickening into governed outputs/ STL candidates.",
+      "tags": [
+        "mesh-repair",
+        "unit-scaling",
+        "watertightness",
+        "flange-reinforcement",
+        "cad-remediation"
+      ],
+      "examples": [
+        "Scale assets/busted_supplier_export.stl by 25.4x into 1:1 mm, close open holes, fix facet winding, and save to outputs/bracket_repaired_mm.stl.",
+        "Reinforce the mounting flange of outputs/bracket_repaired_mm.stl by 1.45x for PA66-GF30 injection molding DFM compliance."
+      ],
+      "inputModes": [
+        "text/plain",
+        "application/json",
+        "model/stl"
+      ],
+      "outputModes": [
+        "text/plain",
+        "application/json",
+        "image/png"
+      ]
+    },
+    {
+      "id": "thermo-mechanical-material-triage",
+      "name": "Physics-Grounded Thermo-Mechanical Material Triage",
+      "description": "Computes deterministic cantilever/flange peak bending stress, temperature-derated yield strength, component mass from exact mesh volume, wall-thickness DFM compliance, and automotive dynamic safety factors (SF >= 2.0) across catalog materials (6061-T6, PA66-GF30, DP600, ADC12, ABS-PC) while recalling historical part revision DFM lessons.",
+      "tags": [
+        "physics",
+        "safety-factor",
+        "materials-engineering",
+        "thermal-derating",
+        "mass-budget",
+        "knowledge-fabric"
+      ],
+      "examples": [
+        "Evaluate outputs/bracket_repaired_mm.stl under 450 N cyclic load at 110 C with a 160 g mass budget and minimum safety factor 2.0.",
+        "Recall prior DFM lessons for EV-BRKT-402 and rank qualified lightweight materials for under-hood thermal exposure."
+      ],
+      "inputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ]
+    },
+    {
+      "id": "governed-hitl-ecn-release",
+      "name": "Governed HITL Engineering Change Notice (ECN) Release",
+      "description": "Synthesizes a deterministic Human-in-the-Loop (HITL) approval brief with before/after geometry deltas, qualified material safety factor, and SHA-256 STL provenance, and pauses for explicit human engineer sign-off before releasing immutable Rev_B PLM ECN artifacts.",
+      "tags": [
+        "hitl",
+        "ecn",
+        "plm-release",
+        "governance",
+        "audit-provenance"
+      ],
+      "examples": [
+        "Prepare an HITL ECN approval brief for EV-BRKT-402 Rev_B using 6061-T6 and pause for engineer confirmation.",
+        "Release approved ECN Rev_B for EV-BRKT-402 after human sign-off with verified safety factor and mass provenance."
+      ],
+      "inputModes": [
+        "text/plain",
+        "application/json"
+      ],
+      "outputModes": [
+        "text/plain",
+        "application/json"
+      ]
+    }
+  ]
+}

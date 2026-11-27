@@ -1,0 +1,42 @@
+# ==============================================================================
+# MeshGuard NPD — Enterprise AgentOps Code Ownership Matrix
+# ==============================================================================
+
+# Default repository maintainers
+*                                               @meshguard-npd-maintainers
+
+# Workspace constitution & AgentOps invariants
+/AGENTS.md                                      @meshguard-npd-maintainers @meshguard-security
+
+# Security, PII redaction, Secret Manager, and Multi-Layer Guardrails
+/src/meshguard/security/                        @meshguard-security @meshguard-npd-maintainers
+/src/meshguard/plugins/security_guardrail_plugin.py @meshguard-security @meshguard-npd-maintainers
+
+# Deterministic 3D CAD Metrology, Mesh Repair, Physics & HITL ECN Release Tools
+/src/meshguard/tools/                           @meshguard-cad-physics @meshguard-npd-maintainers
+/data/materials_knowledge_fabric.json           @meshguard-cad-physics @meshguard-npd-maintainers
+/src/meshguard/schemas/                         @meshguard-cad-physics @meshguard-npd-maintainers
+
+# Multi-Agent Constitutions, Skills Progressive Disclosure & Memory Fabric
+/src/meshguard/agents/                          @meshguard-agentops @meshguard-npd-maintainers
+/src/meshguard/prompts/                         @meshguard-agentops @meshguard-security
+/src/meshguard/skills_loader.py                 @meshguard-agentops @meshguard-npd-maintainers
+/skills/                                        @meshguard-agentops @meshguard-cad-physics
+/src/meshguard/memory/                          @meshguard-agentops @meshguard-security
+
+# Open Protocols (MCP, A2A, A2UI) & Studio FastAPI Server
+/src/meshguard/mcp/                             @meshguard-platform @meshguard-security
+/src/meshguard/api/                             @meshguard-platform @meshguard-security
+/src/meshguard/server.py                        @meshguard-platform @meshguard-security
+/src/meshguard/agent.json                       @meshguard-platform @meshguard-agentops
+
+# Golden Evaluation Suite & Feedback Flywheel
+/tests/evals/                                   @meshguard-agentops @meshguard-cad-physics
+/scripts/run_evals.py                           @meshguard-agentops @meshguard-npd-maintainers
+/scripts/export_feedback_to_evals.py            @meshguard-agentops @meshguard-security
+
+# Terraform IaC, Cloud Monitoring Dashboards/Alerts & CI/CD Pipelines
+/infra/terraform/                               @meshguard-platform @meshguard-security
+/.github/                                       @meshguard-platform @meshguard-security
+/Dockerfile                                     @meshguard-platform @meshguard-security
+/Makefile                                       @meshguard-platform @meshguard-npd-maintainers

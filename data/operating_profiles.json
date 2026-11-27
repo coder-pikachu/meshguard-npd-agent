@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0.0",
+  "default_profile": "auto",
+  "profiles": [
+    {
+      "id": "auto",
+      "label": "Auto — Derive from 3D Dimensions & AI Vision",
+      "short_label": "Auto (3D Geometry)",
+      "temp_c": 85.0,
+      "temp_rationale": "Standard continuous operating thermal envelope (derived from geometry & AI vision)",
+      "stress_target_mpa": 65.0,
+      "density_ref_material": "6061-T6",
+      "part_prefix": "CAD"
+    },
+    {
+      "id": "ambient_light_duty",
+      "label": "Ambient · Light Duty (≤ 60°C)",
+      "short_label": "Ambient · Light Duty",
+      "temp_c": 60.0,
+      "temp_rationale": "Ambient indoor or light-duty thermal envelope (≤ 60°C)",
+      "stress_target_mpa": 35.0,
+      "density_ref_material": "PA66-GF30",
+      "part_prefix": "LD"
+    },
+    {
+      "id": "elevated_moderate",
+      "label": "Elevated Thermal · Moderate Load (≤ 95°C)",
+      "short_label": "Elevated · Moderate Load",
+      "temp_c": 95.0,
+      "temp_rationale": "Elevated enclosed or solar-soak thermal envelope (≤ 95°C)",
+      "stress_target_mpa": 55.0,
+      "density_ref_material": "PA66-GF30",
+      "part_prefix": "MD"
+    },
+    {
+      "id": "industrial_cyclic",
+      "label": "Industrial Structural · Cyclic Load (≤ 120°C)",
+      "short_label": "Industrial · Cyclic Load",
+      "temp_c": 120.0,
+      "temp_rationale": "Continuous cyclic vibration & elevated thermal envelope (≤ 120°C)",
+      "stress_target_mpa": 85.0,
+      "density_ref_material": "6061-T6",
+      "part_prefix": "IND"
+    },
+    {
+      "id": "high_temp_heavy",
+      "label": "High-Temp · Heavy Structural (≤ 145°C)",
+      "short_label": "High-Temp · Heavy Duty",
+      "temp_c": 145.0,
+      "temp_rationale": "High-temperature radiant & heavy structural duty envelope (≤ 145°C)",
+      "stress_target_mpa": 100.0,
+      "density_ref_material": "6061-T6",
+      "part_prefix": "HD"
+    },
+    {
+      "id": "custom_conditions",
+      "label": "Custom Operating Conditions (Manual Entry)",
+      "short_label": "Custom Conditions",
+      "temp_c": 85.0,
+      "temp_rationale": "User-defined operating temperature & load envelope",
+      "stress_target_mpa": 65.0,
+      "density_ref_material": "6061-T6",
+      "part_prefix": "PART"
+    }
+  ],
+  "legacy_aliases": {
+    "ev_powertrain_bracket": "high_temp_heavy",
+    "adas_windshield_mount": "elevated_moderate",
+    "underhood_harness_cap": "industrial_cyclic",
+    "precision_imu_chassis": "industrial_cyclic",
+    "cnc_datum_fixture": "high_temp_heavy"
+  }
+}

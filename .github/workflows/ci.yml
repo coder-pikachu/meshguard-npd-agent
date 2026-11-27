@@ -1,0 +1,88 @@
+name: MeshGuard NPD — AgentOps CI & Golden Regression Gate
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MPLBACKEND: Agg
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  agentops-quality-and-evals:
+    name: Lint, Mypy, Secret Scan, Pytest (Cov) & 28-Case Golden Eval Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Astral uv & Python 3.11
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Install locked project & dev dependencies
+        run: uv sync --dev
+
+      - name: Generate & Fetch Clean-Clone CAD STL Fixtures (9 STLs)
+        run: |
+          uv run python scripts/generate_demo_stl.py
+          uv run python scripts/fetch_real_world_stls.py
+
+      - name: Step 1 — Ruff Lint & Strict Zero-print() (T20) Check on src/
+        run: |
+          uv run ruff check src scripts tests
+          uv run ruff check --select T20 src
+
+      - name: Step 2 — Static Type Check (mypy src/meshguard)
+        run: uv run mypy src/meshguard
+
+      - name: Step 3 — Repository-Wide Zero Hardcoded Secret Scan
+        run: make secret-scan
+
+      - name: Step 4 — Unit, E2E Trajectory & Integration Test Suite (pytest + coverage)
+        run: uv run pytest -v --cov=meshguard --cov-report=term-missing
+
+      - name: Step 5 — 28-Case Golden Evaluation Regression Gate
+        run: uv run python scripts/run_evals.py --mode deterministic
+
+      - name: Upload Golden Evaluation Scorecard Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meshguard-golden-eval-report
+          path: outputs/eval_report.json
+          if-no-files-found: error
+
+  terraform-iac-validation:
+    name: Step 5 — Terraform IaC Format & Schema Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up HashiCorp Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Check Terraform HCL canonical formatting
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Initialize Terraform without remote state backend
+        run: terraform -chdir=infra/terraform init -backend=false
+
+      - name: Validate Google Cloud Terraform configuration
+        run: terraform -chdir=infra/terraform validate

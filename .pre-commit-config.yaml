@@ -1,0 +1,54 @@
+# ==============================================================================
+# MeshGuard NPD — Enterprise AgentOps Pre-Commit Quality & Security Harness
+# Install locally via: `pre-commit install`
+# ==============================================================================
+
+default_language_version:
+  python: python3.11
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=4096"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        name: Ruff Lint (src, scripts, tests)
+        args: ["--fix"]
+        files: ^(src|scripts|tests)/.*\.py$
+      - id: ruff
+        name: Ruff Strict T20 Zero-print() Gate on src/
+        args: ["--select", "T20"]
+        files: ^src/.*\.py$
+
+  - repo: local
+    hooks:
+      - id: mypy-meshguard
+        name: Mypy Static Type Check (src/meshguard)
+        entry: bash -c 'if [ -x .venv/bin/mypy ]; then .venv/bin/mypy src/meshguard; elif command -v uv >/dev/null 2>&1; then uv run mypy src/meshguard; else mypy src/meshguard; fi'
+        language: system
+        pass_filenames: false
+        files: ^src/meshguard/.*\.py$
+
+      - id: meshguard-secret-scan
+        name: MeshGuard Zero Hardcoded Secret Scan (make secret-scan)
+        entry: make secret-scan
+        language: system
+        pass_filenames: false
+
+      - id: meshguard-tf-check
+        name: MeshGuard Terraform HCL & Policy Validator (make tf-check)
+        entry: make tf-check
+        language: system
+        pass_filenames: false
+        files: ^infra/terraform/.*\.tf$

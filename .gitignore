@@ -1,0 +1,49 @@
+# Local reference documents (excluded from version control)
+reference/
+
+# Python & uv virtual environments / caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets & local environment overrides
+.env
+.env.*
+!.env.example
+*credentials*.json
+*service-account*.json
+
+# Runtime SQLite databases, generated demo artifacts & trace outputs
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+assets/*.stl
+assets/*.png
+outputs/*.stl
+outputs/*.png
+outputs/*.json
+outputs/*.jsonl
+outputs/*.log
+*.log
+!assets/.gitkeep
+!outputs/.gitkeep
+
+# Terraform local state & provider binaries
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/tfplan
+infra/terraform/.terraform.lock.hcl
+
+# OS / IDE artifacts
+.DS_Store
+.idea/
+.vscode/

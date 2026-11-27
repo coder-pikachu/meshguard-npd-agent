@@ -1,0 +1,97 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "meshguard-npd-agent"
+version = "1.0.0"
+description = "Enterprise Automotive NPD 3D Asset Pre-Flight, DFM Gatekeeping & Physics-Grounded Material Triage Agent on Google Cloud ADK"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [
+  { name = "MeshGuard NPD Engineering" }
+]
+dependencies = [
+  "google-adk>=2.7.0",
+  "pydantic>=2.8.0",
+  "pydantic-settings>=2.4.0",
+  "trimesh>=4.4.0",
+  "manifold3d>=3.0.0",
+  "numpy>=1.26.4,<2.5",
+  "matplotlib>=3.9.0",
+  "pillow>=10.4.0",
+  "sqlalchemy>=2.0.32",
+  "aiosqlite>=0.20.0",
+  "asyncpg>=0.29.0",
+  "greenlet>=3.0.0",
+  "python-multipart>=0.0.9",
+  "uvicorn>=0.30.0",
+  "opentelemetry-api>=1.26.0",
+  "opentelemetry-sdk>=1.26.0",
+  "opentelemetry-exporter-otlp-proto-http>=1.26.0",
+  "opentelemetry-exporter-gcp-trace>=1.7.0",
+  "opentelemetry-exporter-gcp-monitoring>=1.7.0",
+  "google-cloud-secret-manager>=2.20.2",
+  "google-cloud-dlp>=3.21.0",
+  "google-cloud-modelarmor>=0.1.0",
+  "mcp>=1.24.0,<3",
+  "a2a-sdk[http-server]>=0.3.4,<2",
+]
+
+[project.optional-dependencies]
+eval = [
+  "google-adk[eval]>=2.7.0",
+  "pandas>=2.2.3",
+  "tabulate>=0.9",
+]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+  "pytest-cov>=5.0.0",
+  "ruff>=0.6.0",
+  "mypy>=1.11.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+  "pytest-cov>=5.0.0",
+  "ruff>=0.6.0",
+  "mypy>=1.11.0",
+  "pandas>=2.2.3",
+  "tabulate>=0.9",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/meshguard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "T20"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["T20"]
+"tests/*" = ["T20"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["meshguard"]
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = true
+no_implicit_optional = true
+

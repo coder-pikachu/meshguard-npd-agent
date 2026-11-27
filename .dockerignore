@@ -1,0 +1,79 @@
+# ==============================================================================
+# MeshGuard NPD — Docker & Cloud Build Context Ignore Rules
+# Excludes git history, virtualenvs, local docs, secrets, caches, and local DBs
+# while ALLOWING `assets/*.stl`, `assets/*.png`, `data/*.json`, `src/`,
+# `scripts/`, `pyproject.toml`, and `README.md` so all 9 real-world & synthetic
+# `.stl` models in `assets/` are baked into the Cloud Run image for zero-latency
+# startup.
+# ==============================================================================
+
+# Version control & local virtual environments
+.git
+.git/
+.gitignore
+.github/
+.venv
+.venv/
+
+# Local reference documents (never package into container image)
+reference
+reference/
+
+# Zero-Secret Container Invariant: never copy local env or credential files
+.env
+.env.*
+!.env.example
+*credentials*.json
+*service-account*.json
+
+# Python bytecode, build artifacts & test/linter caches
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Ephemeral runtime SQLite databases, traces & generated output artifacts
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+outputs/*.db*
+outputs/*.jsonl
+outputs/*.stl
+outputs/*.png
+outputs/*.json
+outputs/*.log
+*.log
+!outputs/.gitkeep
+
+# Terraform state & provider binaries
+infra/terraform/.terraform
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/tfplan
+infra/terraform/.terraform.lock.hcl
+
+# OS & editor metadata
+.DS_Store
+.idea/
+.vscode/
+
+# Explicitly allow application manifests, source, data, scripts, and all 9 STL/PNG assets
+!pyproject.toml
+!README.md
+!src/
+!skills/
+!scripts/
+!data/
+!data/*.json
+!assets/
+!assets/*.stl
+!assets/*.png
+!assets/.gitkeep
