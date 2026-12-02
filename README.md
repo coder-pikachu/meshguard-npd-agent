@@ -6,8 +6,19 @@
 [![Golden Evals](https://img.shields.io/badge/Golden_Dataset-28%2F28_Passing-10B981)](tests/evals/golden_dataset.json)
 [![Pytest Suite](https://img.shields.io/badge/Pytest-95%2F95_Passing-10B981)](tests/)
 [![Architecture](https://img.shields.io/badge/AgentOps-95%2F95_Rubric_Verified-6366F1)](AGENTS.md)
+[![Demo Video](https://img.shields.io/badge/YouTube-Architecture_%26_Live_Demo-FF0000?logo=youtube&logoColor=white)](https://youtu.be/sHGEptOcCm0)
 
 **MeshGuard NPD** is a production-grade Enterprise Multi-Agent Platform built on **Google Cloud Agent Development Kit (`google-adk>=2.7.0`)** and **Gemini Enterprise (`gemini-4-neon` & `gemini-4-hydrogen`)** that automates **Automotive New Product Development (NPD)** 3D CAD (`STL`) pre-flight gatekeeping, `1:1 mm` coordinate normalization, true multimodal 4-view orthographic ADK artifact inspection, deterministic cantilever stress & Design-for-Manufacturing (DFM) material qualification, and Human-in-the-Loop (HITL) Engineering Change Notice (ECN) release—complete with **MeshGuard 3D Generative Studio** (`src/meshguard/server.py` + `src/meshguard/api/` + `src/meshguard/ui/`), progressive-disclosure **ADK `SkillToolset` (`skills/`)**, **MCP `2025-06-18` Streamable HTTP & `stdio`**, **A2A v0.3 Agent Card (`/.well-known/agent.json`)**, and **A2UI v0.9 Hybrid Output** cards hosted on **Google Cloud Run**.
+
+---
+
+## Architecture & Live Demo Video
+
+[![MeshGuard NPD — Technical Architecture & Live Demo](https://img.youtube.com/vi/sHGEptOcCm0/maxresdefault.jpg)](https://youtu.be/sHGEptOcCm0)
+
+> **Watch the 6-Minute Technical Architecture & Live Demo Walkthrough on YouTube:** [https://youtu.be/sHGEptOcCm0](https://youtu.be/sHGEptOcCm0)
+>
+> Demonstrates the live 4-agent Google Cloud ADK pipeline inside MeshGuard 3D Generative Studio—covering `1:1 mm` CAD pre-flight inspection, 4-view multimodal artifact vision, deterministic cantilever stress & thermal DFM triage, HITL ECN sign-off, defense-in-depth guardrails, 3-pillar Cloud Observability, and Terraform Cloud Run deployment.
 
 ---
 
